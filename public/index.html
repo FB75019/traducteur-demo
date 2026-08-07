@@ -231,6 +231,7 @@
 // vs détection auto de langue.
 
 const RELAY_URL = 'https://traducteur-production.up.railway.app';
+const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 let recognition = null;
 let activeZone = null; // 'A' | 'B' | null — déclaré tôt car référencé par updatePrompts ci-dessous
