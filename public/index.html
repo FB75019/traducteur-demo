@@ -171,9 +171,21 @@ function speak(text, lang){
   try{
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
+    u.rate = 0.98;
+    const voices = window.speechSynthesis.getVoices();
+    // priorité aux voix "premium"/naturelles quand dispo sur macOS (ex: Google/Enhanced),
+    // sinon la meilleure voix locale correspondant à la langue
+    const langPrefix = lang.split('-')[0];
+    const candidates = voices.filter(v => v.lang.startsWith(langPrefix));
+    const best = candidates.find(v => /enhanced|premium|natural/i.test(v.name))
+      || candidates.find(v => v.localService === false)
+      || candidates[0];
+    if(best) u.voice = best;
     window.speechSynthesis.speak(u);
   }catch(e){}
 }
+// Chrome charge les voix de façon asynchrone : on force un premier chargement.
+window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
 
 const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
 
