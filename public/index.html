@@ -5,15 +5,13 @@
 <title>Interprète — prototype</title>
 <style>
   :root{
-    --ink:#161616;
-    --paper:#f6f4ee;
-    --a-accent:#2f5d50;   /* zone A, vert profond */
-    --b-accent:#8a3b2b;   /* zone B, terracotta sourd */
-    --live-green:#3aa66b;
-    --line:rgba(255,255,255,.18);
+    --ink:#0d0d10;
+    --live-grad-1:#00e0a4;
+    --live-grad-2:#00b8d9;
+    --line:rgba(255,255,255,.14);
   }
   *{box-sizing:border-box;}
-  html,body{margin:0;height:100%;font-family:-apple-system,'SF Pro Text',Helvetica,Arial,sans-serif;color:#fff;overflow:hidden;}
+  html,body{margin:0;height:100%;font-family:-apple-system,'SF Pro Display','SF Pro Text',Helvetica,Arial,sans-serif;color:#fff;overflow:hidden;background:var(--ink);}
   .app{max-width:480px;margin:0 auto;height:100vh;display:flex;flex-direction:column;}
 
   .split{flex:1;display:flex;flex-direction:column;}
@@ -24,48 +22,83 @@
     flex-direction:column;
     align-items:center;
     justify-content:center;
-    gap:10px;
-    padding:16px;
+    gap:16px;
+    padding:24px;
     cursor:pointer;
     -webkit-tap-highlight-color:transparent;
     user-select:none;
-    transition:background .25s;
+    transition:background .35s ease;
+    overflow:hidden;
   }
-  .zone.b{background:var(--b-accent);}
+  .zone.a{background:linear-gradient(160deg,#3a2d6e,#1f1b3d);}
+  .zone.b{background:linear-gradient(200deg,#6e2d4e,#3d1b2b);}
   .zone.flipped{transform:scaleY(-1);}
   .zone.flipped > *{transform:scaleY(-1);}
-  .zone.active{background:var(--live-green) !important;animation:blink 1.1s ease-in-out infinite;}
-  @keyframes blink{0%,100%{filter:brightness(1);}50%{filter:brightness(1.28);}}
+  .zone.active{background:linear-gradient(160deg,var(--live-grad-1),var(--live-grad-2)) !important;}
+
+  .zone::before{
+    content:'';position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.10), transparent 60%);
+    opacity:0;transition:opacity .35s;
+  }
+  .zone.active::before{opacity:1;}
 
   .zone select{
-    background:rgba(0,0,0,.22);border:1px solid var(--line);color:#fff;
-    font-size:14px;font-weight:600;padding:6px 10px;border-radius:10px;appearance:none;text-align:center;
+    position:relative;z-index:2;
+    background:rgba(255,255,255,.14);border:1px solid var(--line);color:#fff;
+    font-size:14px;font-weight:700;padding:8px 14px;border-radius:20px;appearance:none;text-align:center;
+    letter-spacing:.02em;
   }
-  .zone .prompt{font-size:12.5px;opacity:.85;letter-spacing:.03em;}
-  .zone .mic-icon{font-size:26px;opacity:.9;}
-  .zone .last-turn{
-    max-width:88%;font-size:15px;line-height:1.35;text-align:center;
-    background:rgba(0,0,0,.16);border-radius:14px;padding:10px 14px;min-height:20px;
-  }
-  .zone .orig{font-size:11.5px;opacity:.7;margin-top:4px;}
-  .zone .interim{font-size:12px;font-style:italic;opacity:.75;min-height:14px;}
 
-  .divider{height:1px;background:rgba(0,0,0,.25);position:relative;z-index:2;}
+  .mic-wrap{position:relative;width:120px;height:120px;display:flex;align-items:center;justify-content:center;z-index:2;}
+  .mic-ring{
+    position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.35);
+    opacity:0;transform:scale(.8);
+  }
+  .zone.active .mic-ring{animation:ripple 1.6s ease-out infinite;}
+  .zone.active .mic-ring.r2{animation-delay:.5s;}
+  .zone.active .mic-ring.r3{animation-delay:1s;}
+  @keyframes ripple{
+    0%{opacity:.55;transform:scale(.75);}
+    100%{opacity:0;transform:scale(1.55);}
+  }
+  .mic-circle{
+    width:92px;height:92px;border-radius:50%;
+    background:rgba(255,255,255,.16);
+    border:1.5px solid rgba(255,255,255,.35);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);
+    transition:transform .2s ease, background .3s ease;
+  }
+  .zone.active .mic-circle{background:rgba(255,255,255,.28);transform:scale(1.05);}
+  .zone:active .mic-circle{transform:scale(.94);}
+  .mic-circle svg{width:40px;height:40px;}
 
-  .center-hud{
-    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-    z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;
+  .prompt{position:relative;z-index:2;font-size:14px;font-weight:600;opacity:.92;letter-spacing:.02em;}
+  .last-turn{
+    position:relative;z-index:2;
+    max-width:88%;font-size:16px;font-weight:500;line-height:1.4;text-align:center;
+    background:rgba(0,0,0,.22);backdrop-filter:blur(6px);
+    border-radius:16px;padding:12px 16px;min-height:20px;
   }
-  .center-hud .badge{
-    background:var(--ink);color:#fff;font-size:10px;letter-spacing:.08em;text-transform:uppercase;
-    padding:6px 12px;border-radius:20px;opacity:.9;
-  }
+  .orig{font-size:12px;opacity:.65;margin-top:5px;font-weight:400;}
+  .interim{position:relative;z-index:2;font-size:12.5px;font-style:italic;opacity:.8;min-height:14px;}
+
+  .divider{height:2px;background:rgba(0,0,0,.35);position:relative;z-index:3;}
 
   .settings-btn{
-    position:absolute;top:14px;right:14px;z-index:6;width:30px;height:30px;border-radius:50%;
-    background:rgba(0,0,0,.2);border:none;color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;
-    cursor:pointer;
+    position:absolute;top:16px;right:16px;z-index:6;width:34px;height:34px;border-radius:50%;
+    background:rgba(255,255,255,.14);border:1px solid var(--line);color:#fff;font-size:15px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
   }
+  .mute-btn{
+    position:absolute;top:16px;left:16px;z-index:6;
+    display:flex;align-items:center;gap:6px;
+    background:rgba(255,255,255,.14);border:1px solid var(--line);color:#fff;
+    padding:7px 12px 7px 10px;border-radius:20px;cursor:pointer;font-size:11.5px;font-weight:600;
+  }
+  .mute-btn svg{width:15px;height:15px;flex-shrink:0;}
+  .mute-btn.muted{background:rgba(255,255,255,.26);}
 </style>
 </head>
 <body>
@@ -73,6 +106,10 @@
   <div class="split">
     <div class="zone a" id="zoneA">
       <button class="settings-btn" id="swap" title="Inverser les langues">⇄</button>
+      <button class="mute-btn" id="muteA" title="Silencieux : texte uniquement pour ce côté">
+        <svg viewBox="0 0 24 24" fill="none" id="muteIconA"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a9 9 0 0 1 0 12" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span id="muteLabelA">Son</span>
+      </button>
       <select id="langA" onclick="event.stopPropagation()">
         <option value="fr-FR">Français</option>
         <option value="en-US">Anglais</option>
@@ -80,7 +117,14 @@
         <option value="de-DE">Allemand</option>
         <option value="it-IT">Italien</option>
       </select>
-      <div class="mic-icon">🎙</div>
+      <div class="mic-wrap">
+        <div class="mic-ring"></div>
+        <div class="mic-ring r2"></div>
+        <div class="mic-ring r3"></div>
+        <div class="mic-circle">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="#fff"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+      </div>
       <div class="prompt" id="promptA">Touchez pour parler</div>
       <div class="interim" id="interimA"></div>
       <div class="last-turn" id="lastA" style="display:none;"></div>
@@ -89,6 +133,10 @@
     <div class="divider"></div>
 
     <div class="zone b" id="zoneB">
+      <button class="mute-btn" id="muteB" title="Silencieux : texte uniquement pour ce côté">
+        <svg viewBox="0 0 24 24" fill="none" id="muteIconB"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a9 9 0 0 1 0 12" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span id="muteLabelB">Son</span>
+      </button>
       <select id="langB" onclick="event.stopPropagation()">
         <option value="en-US" selected>Anglais</option>
         <option value="fr-FR">Français</option>
@@ -96,7 +144,14 @@
         <option value="de-DE">Allemand</option>
         <option value="it-IT">Italien</option>
       </select>
-      <div class="mic-icon">🎙</div>
+      <div class="mic-wrap">
+        <div class="mic-ring"></div>
+        <div class="mic-ring r2"></div>
+        <div class="mic-ring r3"></div>
+        <div class="mic-circle">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="#fff"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+      </div>
       <div class="prompt" id="promptB">Touchez pour parler</div>
       <div class="interim" id="interimB"></div>
       <div class="last-turn" id="lastB" style="display:none;"></div>
@@ -123,6 +178,33 @@ const interimA = document.getElementById('interimA');
 const interimB = document.getElementById('interimB');
 const lastA = document.getElementById('lastA');
 const lastB = document.getElementById('lastB');
+
+// Mode silencieux par zone : si activé pour une zone, la traduction qui LUI est destinée
+// s'affiche en texte seulement, sans lecture à voix haute (utile en lieu calme).
+let mutedA = false;
+let mutedB = false;
+const muteA = document.getElementById('muteA');
+const muteB = document.getElementById('muteB');
+const muteLabelA = document.getElementById('muteLabelA');
+const muteLabelB = document.getElementById('muteLabelB');
+
+function iconSvg(muted){
+  return muted
+    ? '<path d="M11 5 6 9H3v6h3l5 4V5Z" fill="#fff"/><path d="m16 9 5 6M21 9l-5 6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>'
+    : '<path d="M11 5 6 9H3v6h3l5 4V5Z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a9 9 0 0 1 0 12" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>';
+}
+
+function refreshMuteUI(){
+  muteA.classList.toggle('muted', mutedA);
+  muteB.classList.toggle('muted', mutedB);
+  muteLabelA.textContent = mutedA ? 'Texte' : 'Son';
+  muteLabelB.textContent = mutedB ? 'Texte' : 'Son';
+  document.getElementById('muteIconA').innerHTML = iconSvg(mutedA);
+  document.getElementById('muteIconB').innerHTML = iconSvg(mutedB);
+}
+muteA.onclick = (e) => { e.stopPropagation(); mutedA = !mutedA; refreshMuteUI(); };
+muteB.onclick = (e) => { e.stopPropagation(); mutedB = !mutedB; refreshMuteUI(); };
+refreshMuteUI();
 
 document.getElementById('swap').onclick = (e) => {
   e.stopPropagation();
@@ -237,7 +319,8 @@ function startZone(zone){
           const translated = await translate(text, z.otherLang.value);
           z.last.style.display = 'block';
           z.last.innerHTML = translated + '<div class="orig">' + text + '</div>';
-          speak(translated, z.otherLang.value);
+          const destMuted = (zone === 'A') ? mutedB : mutedA; // le mute s'applique à qui REÇOIT la traduction
+          if(!destMuted) speak(translated, z.otherLang.value);
           if(activeZone === zone) z.prompt.textContent = 'Écoute…';
         }
       } else {
