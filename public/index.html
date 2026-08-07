@@ -63,6 +63,7 @@
     position:absolute;left:0;right:0;height:5%;
     z-index:1;pointer-events:none;
     user-select:none;overflow:hidden;
+    opacity:1;
   }
   /* Le bandeau reste toujours sur le bord EXTÉRIEUR de l'app (haut pour la zone du haut,
      bas pour la zone du bas), quelle que soit la langue qui y est actuellement affichée. */
@@ -85,15 +86,18 @@
   }
   .mic-circle{
     width:80%;height:80%;border-radius:50%;
-    background:rgba(255,255,255,.16);
-    border:2.5px solid rgba(255,255,255,.35);
+    background:linear-gradient(160deg,#ff6fb0,#e0157a);
+    border:2.5px solid rgba(255,255,255,.6);
     display:flex;align-items:center;justify-content:center;
-    box-shadow:0 14px 40px rgba(0,0,0,.3);
-    transition:transform .2s ease, background .3s ease;
+    box-shadow:0 14px 40px rgba(224,21,122,.45);
+    transition:transform .2s ease, background .3s ease, border-color .3s ease;
   }
-  .zone.active .mic-circle{background:rgba(255,255,255,.28);transform:scale(1.05);}
+  .zone.active .mic-circle{background:#3a3a3f;border-color:#ff2d2d;transform:scale(1.05);}
   .zone:active .mic-circle{transform:scale(.94);}
   .mic-circle svg{width:44%;height:44%;}
+  .mic-circle .stop-icon{display:none;}
+  .zone.active .mic-circle .mic-icon{display:none;}
+  .zone.active .mic-circle .stop-icon{display:block;}
 
   .prompt{position:relative;z-index:4;font-size:14px;font-weight:600;opacity:.92;letter-spacing:.02em;pointer-events:none;}
   .last-turn{
@@ -165,7 +169,7 @@
         <div class="mic-ring r2"></div>
         <div class="mic-ring r3"></div>
         <div class="mic-circle">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="#fff"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg class="mic-icon" viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="#fff"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="stop-icon" viewBox="0 0 24 24" fill="none"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="#ff2d2d"/></svg>
         </div>
       </div>
       <div class="prompt" id="promptA">Touchez pour parler</div>
@@ -198,7 +202,7 @@
         <div class="mic-ring r2"></div>
         <div class="mic-ring r3"></div>
         <div class="mic-circle">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="#fff"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg class="mic-icon" viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="#fff"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="stop-icon" viewBox="0 0 24 24" fill="none"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="#ff2d2d"/></svg>
         </div>
       </div>
       <div class="prompt" id="promptB">Touchez pour parler</div>
