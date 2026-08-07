@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Interprète — prototype</title>
 <style>
   :root{
@@ -12,7 +13,7 @@
   }
   *{box-sizing:border-box;}
   html,body{margin:0;height:100%;font-family:-apple-system,'SF Pro Display','SF Pro Text',Helvetica,Arial,sans-serif;color:#fff;overflow:hidden;background:var(--ink);}
-  .app{max-width:480px;margin:0 auto;height:100vh;display:flex;flex-direction:column;}
+  .app{width:100%;height:100svh;height:100dvh;display:flex;flex-direction:column;}
 
   .split{flex:1;display:flex;flex-direction:column;}
   .zone{
@@ -24,6 +25,10 @@
     justify-content:center;
     gap:10px;
     padding:20px;
+    padding-top:max(20px, env(safe-area-inset-top));
+    padding-bottom:max(20px, env(safe-area-inset-bottom));
+    padding-left:max(20px, env(safe-area-inset-left));
+    padding-right:max(20px, env(safe-area-inset-right));
     cursor:pointer;
     -webkit-tap-highlight-color:transparent;
     user-select:none;
@@ -66,7 +71,7 @@
   .zone.b:not(.flipped) .flag-watermark{bottom:0;top:auto;}
   .zone.b.flipped .flag-watermark{top:0;bottom:auto;}
 
-  .mic-wrap{position:relative;width:230px;height:230px;display:flex;align-items:center;justify-content:center;z-index:4;}
+  .mic-wrap{position:relative;width:clamp(140px, 40vh, 230px);height:clamp(140px, 40vh, 230px);display:flex;align-items:center;justify-content:center;z-index:4;}
   .mic-ring{
     position:absolute;inset:0;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);
     opacity:0;transform:scale(.8);
@@ -79,7 +84,7 @@
     100%{opacity:0;transform:scale(1.55);}
   }
   .mic-circle{
-    width:184px;height:184px;border-radius:50%;
+    width:80%;height:80%;border-radius:50%;
     background:rgba(255,255,255,.16);
     border:2.5px solid rgba(255,255,255,.35);
     display:flex;align-items:center;justify-content:center;
@@ -88,7 +93,7 @@
   }
   .zone.active .mic-circle{background:rgba(255,255,255,.28);transform:scale(1.05);}
   .zone:active .mic-circle{transform:scale(.94);}
-  .mic-circle svg{width:92px;height:92px;}
+  .mic-circle svg{width:44%;height:44%;}
 
   .prompt{position:relative;z-index:4;font-size:14px;font-weight:600;opacity:.92;letter-spacing:.02em;pointer-events:none;}
   .last-turn{
@@ -152,6 +157,7 @@
         <option value="es-ES">🇪🇸</option>
         <option value="de-DE">🇩🇪</option>
         <option value="it-IT">🇮🇹</option>
+        <option value="ar-SA">🇸🇦</option>
       </select>
       <div class="flag-watermark" id="flagA"></div>
       <div class="mic-wrap" id="micWrapA">
@@ -184,6 +190,7 @@
         <option value="es-ES">🇪🇸</option>
         <option value="de-DE">🇩🇪</option>
         <option value="it-IT">🇮🇹</option>
+        <option value="ar-SA">🇸🇦</option>
       </select>
       <div class="flag-watermark" id="flagB"></div>
       <div class="mic-wrap" id="micWrapB">
@@ -261,6 +268,7 @@ const FLAG_GRADIENT_BY_LANG = {
   'es-ES': 'linear-gradient(to right, #AA151B 0 25%, #F1BF00 25% 75%, #AA151B 75% 100%)',
   'de-DE': 'linear-gradient(to right, #000000 0 33%, #DD0000 33% 66%, #FFCE00 66% 100%)',
   'it-IT': 'linear-gradient(to right, #009246 0 33%, #ffffff 33% 66%, #CE2B37 66% 100%)',
+  'ar-SA': 'linear-gradient(to right, #006C35 0 100%)',
 };
 const flagA = document.getElementById('flagA');
 const flagB = document.getElementById('flagB');
@@ -289,6 +297,7 @@ const UI_STRINGS = {
   es: { tap: 'Toca para hablar', listening: 'Escuchando…', translating: 'Traduciendo…' },
   de: { tap: 'Zum Sprechen tippen', listening: 'Höre zu…', translating: 'Übersetze…' },
   it: { tap: 'Tocca per parlare', listening: 'Ascolto…', translating: 'Traduzione…' },
+  ar: { tap: 'المس للتحدث', listening: 'يستمع…', translating: 'ترجمة…' },
 };
 function uiStrings(bcp47){
   return UI_STRINGS[bcp47.split('-')[0]] || UI_STRINGS.en;
