@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Interprète — prototype</title>
+<style>
+  :root{
+    --ink:#161616;
+    --paper:#f6f4ee;
+    --a-accent:#2f5d50;   /* zone A, vert profond */
+    --b-accent:#8a3b2b;   /* zone B, terracotta sourd */
+    --live-green:#3aa66b;
+    --line:rgba(255,255,255,.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;font-family:-apple-system,'SF Pro Text',Helvetica,Arial,sans-serif;color:#fff;overflow:hidden;}
+  .app{max-width:480px;margin:0 auto;height:100vh;display:flex;flex-direction:column;}
+
+  .split{flex:1;display:flex;flex-direction:column;}
+  .zone{
+    flex:1;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    padding:16px;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+    user-select:none;
+    transition:background .25s;
+  }
+  .zone.b{background:var(--b-accent);}
+  .zone.flipped{transform:scaleY(-1);}
+  .zone.flipped > *{transform:scaleY(-1);}
+  .zone.active{background:var(--live-green) !important;animation:blink 1.1s ease-in-out infinite;}
+  @keyframes blink{0%,100%{filter:brightness(1);}50%{filter:brightness(1.28);}}
+
+  .zone select{
+    background:rgba(0,0,0,.22);border:1px solid var(--line);color:#fff;
+    font-size:14px;font-weight:600;padding:6px 10px;border-radius:10px;appearance:none;text-align:center;
+  }
+  .zone .prompt{font-size:12.5px;opacity:.85;letter-spacing:.03em;}
+  .zone .mic-icon{font-size:26px;opacity:.9;}
+  .zone .last-turn{
+    max-width:88%;font-size:15px;line-height:1.35;text-align:center;
+    background:rgba(0,0,0,.16);border-radius:14px;padding:10px 14px;min-height:20px;
+  }
+  .zone .orig{font-size:11.5px;opacity:.7;margin-top:4px;}
+  .zone .interim{font-size:12px;font-style:italic;opacity:.75;min-height:14px;}
+
+  .divider{height:1px;background:rgba(0,0,0,.25);position:relative;z-index:2;}
+
+  .center-hud{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;
+  }
+  .center-hud .badge{
+    background:var(--ink);color:#fff;font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+    padding:6px 12px;border-radius:20px;opacity:.9;
+  }
+
+  .settings-btn{
+    position:absolute;top:14px;right:14px;z-index:6;width:30px;height:30px;border-radius:50%;
+    background:rgba(0,0,0,.2);border:none;color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="split">
+    <div class="zone a" id="zoneA">
+      <button class="settings-btn" id="swap" title="Inverser les langues">⇄</button>
+      <select id="langA" onclick="event.stopPropagation()">
+        <option value="fr-FR">Français</option>
+        <option value="en-US">Anglais</option>
+        <option value="es-ES">Espagnol</option>
+        <option value="de-DE">Allemand</option>
+        <option value="it-IT">Italien</option>
+      </select>
+      <div class="mic-icon">🎙</div>
+      <div class="prompt" id="promptA">Touchez pour parler</div>
+      <div class="interim" id="interimA"></div>
+      <div class="last-turn" id="lastA" style="display:none;"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="zone b" id="zoneB">
+      <select id="langB" onclick="event.stopPropagation()">
+        <option value="en-US" selected>Anglais</option>
+        <option value="fr-FR">Français</option>
+        <option value="es-ES">Espagnol</option>
+        <option value="de-DE">Allemand</option>
+        <option value="it-IT">Italien</option>
+      </select>
+      <div class="mic-icon">🎙</div>
+      <div class="prompt" id="promptB">Touchez pour parler</div>
+      <div class="interim" id="interimB"></div>
+      <div class="last-turn" id="lastB" style="display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Interface écran partagé : chaque personne touche SA zone pour prendre la parole.
+// La zone active devient verte et clignote pendant qu'elle écoute.
+// L'autre zone doit être touchée pour reprendre la main — pas d'alternance automatique,
+// donc pas d'ambiguïté sur qui parle : c'est un choix délibéré, cf. discussion sur la fiabilité
+// vs détection auto de langue.
+
+const RELAY_URL = 'https://traducteur-production.up.railway.app';
+
+const zoneA = document.getElementById('zoneA');
+const zoneB = document.getElementById('zoneB');
+const langA = document.getElementById('langA');
+const langB = document.getElementById('langB');
+const promptA = document.getElementById('promptA');
+const promptB = document.getElementById('promptB');
+const interimA = document.getElementById('interimA');
+const interimB = document.getElementById('interimB');
+const lastA = document.getElementById('lastA');
+const lastB = document.getElementById('lastB');
+
+document.getElementById('swap').onclick = (e) => {
+  e.stopPropagation();
+  const tmp = langA.value; langA.value = langB.value; langB.value = tmp;
+  updateFlip();
+};
+
+function updateFlip(){
+  // La zone qui affiche le français est retournée à 180°, quelle que soit sa position (haut/bas),
+  // pour que la personne en face la lise à l'endroit.
+  zoneA.classList.toggle('flipped', langA.value === 'fr-FR');
+  zoneB.classList.toggle('flipped', langB.value === 'fr-FR');
+}
+langA.addEventListener('change', updateFlip);
+langB.addEventListener('change', updateFlip);
+updateFlip();
+
+function toDeeplCode(bcp47){ return bcp47.split('-')[0].toUpperCase(); }
+
+const DICT = {
+  'bonjour':'hello','merci':'thank you','oui':'yes','non':'no',
+  'hello':'bonjour','thank you':'merci','yes':'oui','no':'non'
+};
+function fallbackTranslate(text){
+  const key = text.trim().toLowerCase().replace(/[.!?]/g,'');
+  return DICT[key] || `[relais injoignable] ${text}`;
+}
+
+async function translate(text, toLang){
+  try{
+    const res = await fetch(`${RELAY_URL}/translate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, targetLang: toDeeplCode(toLang) })
+    });
+    if(!res.ok) throw new Error('relais HTTP ' + res.status);
+    const data = await res.json();
+    return data.text;
+  }catch(e){
+    console.warn('Traduction via relais échouée, repli local :', e);
+    return fallbackTranslate(text);
+  }
+}
+
+function speak(text, lang){
+  try{
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let recognition = null;
+let activeZone = null; // 'A' | 'B' | null
+
+function zoneEls(zone){
+  return zone === 'A'
+    ? { el: zoneA, other: zoneB, lang: langA, otherLang: langB, prompt: promptA, interim: interimA, last: lastA }
+    : { el: zoneB, other: zoneA, lang: langB, otherLang: langA, prompt: promptB, interim: interimB, last: lastB };
+}
+
+function stopZone(zone){
+  const z = zoneEls(zone);
+  z.el.classList.remove('active');
+  z.prompt.textContent = 'Touchez pour parler';
+  z.interim.textContent = '';
+  if(recognition){ recognition.onend = null; recognition.stop(); }
+  recognition = null;
+  activeZone = null;
+}
+
+function startZone(zone){
+  if(!SpeechRecognitionCtor){
+    alert("Reconnaissance vocale indisponible dans ce navigateur (fonctionnera nativement dans l'app iOS via Speech framework).");
+    return;
+  }
+  if(activeZone && activeZone !== zone) stopZone(activeZone);
+  if(activeZone === zone) { stopZone(zone); return; } // re-tap sa propre zone = arrêter d'écouter
+
+  activeZone = zone;
+  const z = zoneEls(zone);
+  z.el.classList.add('active');
+  z.prompt.textContent = 'Écoute…';
+
+  recognition = new SpeechRecognitionCtor();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = z.lang.value;
+
+  recognition.onresult = async (e) => {
+    let interim = '';
+    for(let i = e.resultIndex; i < e.results.length; i++){
+      const res = e.results[i];
+      if(res.isFinal){
+        const text = res[0].transcript.trim();
+        if(text){
+          z.prompt.textContent = 'Traduction…';
+          const translated = await translate(text, z.otherLang.value);
+          z.last.style.display = 'block';
+          z.last.innerHTML = translated + '<div class="orig">' + text + '</div>';
+          speak(translated, z.otherLang.value);
+          if(activeZone === zone) z.prompt.textContent = 'Écoute…';
+        }
+      } else {
+        interim += res[0].transcript;
+      }
+    }
+    z.interim.textContent = interim;
+  };
+
+  recognition.onerror = (e) => {
+    z.prompt.textContent = 'Erreur micro : ' + e.error;
+  };
+
+  recognition.onend = () => {
+    if(activeZone === zone){
+      // conversation continue : on ne s'arrête que si l'utilisateur retouche la zone
+      recognition.start();
+    }
+  };
+
+  recognition.start();
+}
+
+zoneA.addEventListener('click', () => startZone('A'));
+zoneB.addEventListener('click', () => startZone('B'));
+</script>
+</body>
+</html>
