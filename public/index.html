@@ -44,13 +44,18 @@
   .zone.active::before{opacity:1;}
 
   .zone select{
-    position:relative;z-index:2;
-    background:rgba(255,255,255,.14);border:1px solid var(--line);color:#fff;
-    font-size:14px;font-weight:700;padding:8px 14px;border-radius:20px;appearance:none;text-align:center;
-    letter-spacing:.02em;
+    position:absolute;inset:0;width:100%;height:100%;
+    opacity:0;border:none;z-index:3;cursor:pointer;
   }
 
-  .mic-wrap{position:relative;width:230px;height:230px;display:flex;align-items:center;justify-content:center;z-index:2;}
+  .flag-watermark{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    font-size:clamp(180px, 48vh, 420px);line-height:1;opacity:.16;z-index:1;pointer-events:none;filter:blur(.5px);
+    user-select:none;
+  }
+  .zone.flipped .flag-watermark{transform:translate(-50%,-50%) scaleY(-1);}
+
+  .mic-wrap{position:relative;width:230px;height:230px;display:flex;align-items:center;justify-content:center;z-index:4;}
   .mic-ring{
     position:absolute;inset:0;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);
     opacity:0;transform:scale(.8);
@@ -74,15 +79,16 @@
   .zone:active .mic-circle{transform:scale(.94);}
   .mic-circle svg{width:92px;height:92px;}
 
-  .prompt{position:relative;z-index:2;font-size:14px;font-weight:600;opacity:.92;letter-spacing:.02em;}
+  .prompt{position:relative;z-index:4;font-size:14px;font-weight:600;opacity:.92;letter-spacing:.02em;pointer-events:none;}
   .last-turn{
-    position:relative;z-index:2;
+    position:relative;z-index:4;
     max-width:88%;font-size:16px;font-weight:500;line-height:1.4;text-align:center;
     background:rgba(0,0,0,.22);backdrop-filter:blur(6px);
     border-radius:16px;padding:12px 16px;min-height:20px;
+    pointer-events:none;
   }
   .orig{font-size:12px;opacity:.65;margin-top:5px;font-weight:400;}
-  .interim{position:relative;z-index:2;font-size:12.5px;font-style:italic;opacity:.8;min-height:14px;}
+  .interim{position:relative;z-index:4;font-size:12.5px;font-style:italic;opacity:.8;min-height:14px;pointer-events:none;}
 
   .divider{height:2px;background:rgba(0,0,0,.35);position:relative;z-index:3;}
 
@@ -170,13 +176,14 @@
     <div class="zone a" id="zoneA">
       <div class="wave-field"><div class="wave w1"></div><div class="wave w2"></div><div class="wave w3"></div></div>
       <select id="langA" onclick="event.stopPropagation()">
-        <option value="fr-FR">Français</option>
-        <option value="en-US">Anglais</option>
-        <option value="es-ES">Espagnol</option>
-        <option value="de-DE">Allemand</option>
-        <option value="it-IT">Italien</option>
+        <option value="fr-FR">🇫🇷</option>
+        <option value="en-US">🇬🇧</option>
+        <option value="es-ES">🇪🇸</option>
+        <option value="de-DE">🇩🇪</option>
+        <option value="it-IT">🇮🇹</option>
       </select>
-      <div class="mic-wrap">
+      <div class="flag-watermark" id="flagA">🇫🇷</div>
+      <div class="mic-wrap" id="micWrapA">
         <div class="mic-ring"></div>
         <div class="mic-ring r2"></div>
         <div class="mic-ring r3"></div>
@@ -202,13 +209,14 @@
     <div class="zone b" id="zoneB">
       <div class="wave-field"><div class="wave w1"></div><div class="wave w2"></div><div class="wave w3"></div></div>
       <select id="langB" onclick="event.stopPropagation()">
-        <option value="en-US" selected>Anglais</option>
-        <option value="fr-FR">Français</option>
-        <option value="es-ES">Espagnol</option>
-        <option value="de-DE">Allemand</option>
-        <option value="it-IT">Italien</option>
+        <option value="en-US" selected>🇬🇧</option>
+        <option value="fr-FR">🇫🇷</option>
+        <option value="es-ES">🇪🇸</option>
+        <option value="de-DE">🇩🇪</option>
+        <option value="it-IT">🇮🇹</option>
       </select>
-      <div class="mic-wrap">
+      <div class="flag-watermark" id="flagB">🇬🇧</div>
+      <div class="mic-wrap" id="micWrapB">
         <div class="mic-ring"></div>
         <div class="mic-ring r2"></div>
         <div class="mic-ring r3"></div>
@@ -273,7 +281,21 @@ document.getElementById('swap').onclick = (e) => {
   const tmp = langA.value; langA.value = langB.value; langB.value = tmp;
   updateFlip();
   updatePrompts();
+  updateFlagWatermarks();
 };
+
+const FLAG_BY_LANG = {
+  'fr-FR': '🇫🇷', 'en-US': '🇬🇧', 'es-ES': '🇪🇸', 'de-DE': '🇩🇪', 'it-IT': '🇮🇹'
+};
+const flagA = document.getElementById('flagA');
+const flagB = document.getElementById('flagB');
+function updateFlagWatermarks(){
+  flagA.textContent = FLAG_BY_LANG[langA.value] || '';
+  flagB.textContent = FLAG_BY_LANG[langB.value] || '';
+}
+langA.addEventListener('change', updateFlagWatermarks);
+langB.addEventListener('change', updateFlagWatermarks);
+updateFlagWatermarks();
 
 function updateFlip(){
   // La zone qui affiche le français est retournée à 180°, quelle que soit sa position (haut/bas),
@@ -421,8 +443,8 @@ function startZone(zone){
   recognition.start();
 }
 
-zoneA.addEventListener('click', () => startZone('A'));
-zoneB.addEventListener('click', () => startZone('B'));
+document.getElementById('micWrapA').addEventListener('click', (e) => { e.stopPropagation(); startZone('A'); });
+document.getElementById('micWrapB').addEventListener('click', (e) => { e.stopPropagation(); startZone('B'); });
 </script>
 </body>
 </html>
