@@ -86,6 +86,45 @@
 
   .divider{height:2px;background:rgba(0,0,0,.35);position:relative;z-index:3;}
 
+  /* Vagues hypnotiques : émises depuis la zone active, traversent le divider vers l'autre zone */
+  .wave-field{
+    position:absolute;left:0;right:0;top:0;bottom:0;
+    pointer-events:none;z-index:1;overflow:hidden;
+  }
+  .wave{
+    position:absolute;left:-10%;right:-10%;height:220%;
+    border-radius:50%;
+    opacity:0;
+    filter:blur(2px);
+    mix-blend-mode:screen;
+  }
+  /* Vagues émises par la zone A (en haut), voyagent vers le bas (vers B) */
+  .zone.a .wave{
+    bottom:-180%;
+    background:radial-gradient(ellipse at 50% 0%, rgba(0,224,164,.55), rgba(0,184,217,.28) 45%, transparent 72%);
+  }
+  .zone.a.active .wave{animation:waveDown 2.4s ease-out infinite;}
+  .zone.a .wave.w2{animation-delay:.8s;}
+  .zone.a .wave.w3{animation-delay:1.6s;}
+  @keyframes waveDown{
+    0%{opacity:0;transform:translateY(-14%) scaleY(.55);}
+    18%{opacity:.9;}
+    100%{opacity:0;transform:translateY(46%) scaleY(1.15);}
+  }
+  /* Vagues émises par la zone B (en bas), voyagent vers le haut (vers A) */
+  .zone.b .wave{
+    top:-180%;
+    background:radial-gradient(ellipse at 50% 100%, rgba(0,224,164,.55), rgba(0,184,217,.28) 45%, transparent 72%);
+  }
+  .zone.b.active .wave{animation:waveUp 2.4s ease-out infinite;}
+  .zone.b .wave.w2{animation-delay:.8s;}
+  .zone.b .wave.w3{animation-delay:1.6s;}
+  @keyframes waveUp{
+    0%{opacity:0;transform:translateY(14%) scaleY(.55);}
+    18%{opacity:.9;}
+    100%{opacity:0;transform:translateY(-46%) scaleY(1.15);}
+  }
+
   .settings-btn{
     position:absolute;top:16px;right:16px;z-index:6;width:34px;height:34px;border-radius:50%;
     background:rgba(255,255,255,.14);border:1px solid var(--line);color:#fff;font-size:15px;
@@ -99,17 +138,37 @@
   }
   .mute-btn svg{width:15px;height:15px;flex-shrink:0;}
   .mute-btn.muted{background:rgba(255,255,255,.26);}
+
+  .center-controls{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    z-index:7;display:flex;align-items:center;gap:10px;
+  }
+  .swap-btn{
+    width:38px;height:38px;border-radius:50%;
+    background:#1a1a1e;border:1.5px solid rgba(255,255,255,.22);color:#fff;font-size:15px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    box-shadow:0 6px 18px rgba(0,0,0,.35);
+  }
+  .center-mute{
+    display:flex;align-items:center;gap:7px;
+    background:#1a1a1e;border:1.5px solid rgba(255,255,255,.22);color:#fff;
+    padding:9px 16px 9px 12px;border-radius:22px;cursor:pointer;font-size:12px;font-weight:700;
+    box-shadow:0 6px 18px rgba(0,0,0,.35);
+    letter-spacing:.02em;
+    transition:background .25s, border-color .25s, box-shadow .25s;
+  }
+  .center-mute svg{width:16px;height:16px;flex-shrink:0;}
+  .center-mute.muted{
+    background:#ff2d78;border-color:#ff2d78;
+    box-shadow:0 6px 22px rgba(255,45,120,.55);
+  }
 </style>
 </head>
 <body>
 <div class="app">
   <div class="split">
     <div class="zone a" id="zoneA">
-      <button class="settings-btn" id="swap" title="Inverser les langues">⇄</button>
-      <button class="mute-btn" id="muteA" title="Silencieux : texte uniquement pour ce côté">
-        <svg viewBox="0 0 24 24" fill="none" id="muteIconA"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a9 9 0 0 1 0 12" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <span id="muteLabelA">Son</span>
-      </button>
+      <div class="wave-field"><div class="wave w1"></div><div class="wave w2"></div><div class="wave w3"></div></div>
       <select id="langA" onclick="event.stopPropagation()">
         <option value="fr-FR">Français</option>
         <option value="en-US">Anglais</option>
@@ -130,13 +189,18 @@
       <div class="last-turn" id="lastA" style="display:none;"></div>
     </div>
 
-    <div class="divider"></div>
+    <div class="divider">
+      <div class="center-controls">
+        <button class="swap-btn" id="swap" title="Inverser les langues">⇄</button>
+        <button class="center-mute" id="centerMute" title="Basculer texte / voix pour les deux côtés">
+          <svg viewBox="0 0 24 24" fill="none" id="centerMuteIcon"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a9 9 0 0 1 0 12" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span id="centerMuteLabel">Voix</span>
+        </button>
+      </div>
+    </div>
 
     <div class="zone b" id="zoneB">
-      <button class="mute-btn" id="muteB" title="Silencieux : texte uniquement pour ce côté">
-        <svg viewBox="0 0 24 24" fill="none" id="muteIconB"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a9 9 0 0 1 0 12" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <span id="muteLabelB">Son</span>
-      </button>
+      <div class="wave-field"><div class="wave w1"></div><div class="wave w2"></div><div class="wave w3"></div></div>
       <select id="langB" onclick="event.stopPropagation()">
         <option value="en-US" selected>Anglais</option>
         <option value="fr-FR">Français</option>
@@ -168,6 +232,9 @@
 
 const RELAY_URL = 'https://traducteur-production.up.railway.app';
 
+let recognition = null;
+let activeZone = null; // 'A' | 'B' | null — déclaré tôt car référencé par updatePrompts ci-dessous
+
 const zoneA = document.getElementById('zoneA');
 const zoneB = document.getElementById('zoneB');
 const langA = document.getElementById('langA');
@@ -179,14 +246,12 @@ const interimB = document.getElementById('interimB');
 const lastA = document.getElementById('lastA');
 const lastB = document.getElementById('lastB');
 
-// Mode silencieux par zone : si activé pour une zone, la traduction qui LUI est destinée
-// s'affiche en texte seulement, sans lecture à voix haute (utile en lieu calme).
-let mutedA = false;
-let mutedB = false;
-const muteA = document.getElementById('muteA');
-const muteB = document.getElementById('muteB');
-const muteLabelA = document.getElementById('muteLabelA');
-const muteLabelB = document.getElementById('muteLabelB');
+// Mode silencieux global : si activé, la traduction s'affiche en texte seulement pour
+// les deux côtés, sans lecture à voix haute (utile en lieu calme).
+let globalMuted = false;
+const centerMute = document.getElementById('centerMute');
+const centerMuteIcon = document.getElementById('centerMuteIcon');
+const centerMuteLabel = document.getElementById('centerMuteLabel');
 
 function iconSvg(muted){
   return muted
@@ -195,21 +260,18 @@ function iconSvg(muted){
 }
 
 function refreshMuteUI(){
-  muteA.classList.toggle('muted', mutedA);
-  muteB.classList.toggle('muted', mutedB);
-  muteLabelA.textContent = mutedA ? 'Texte' : 'Son';
-  muteLabelB.textContent = mutedB ? 'Texte' : 'Son';
-  document.getElementById('muteIconA').innerHTML = iconSvg(mutedA);
-  document.getElementById('muteIconB').innerHTML = iconSvg(mutedB);
+  centerMute.classList.toggle('muted', globalMuted);
+  centerMuteLabel.textContent = globalMuted ? 'Texte' : 'Voix';
+  centerMuteIcon.innerHTML = iconSvg(globalMuted);
 }
-muteA.onclick = (e) => { e.stopPropagation(); mutedA = !mutedA; refreshMuteUI(); };
-muteB.onclick = (e) => { e.stopPropagation(); mutedB = !mutedB; refreshMuteUI(); };
+centerMute.onclick = (e) => { e.stopPropagation(); globalMuted = !globalMuted; refreshMuteUI(); };
 refreshMuteUI();
 
 document.getElementById('swap').onclick = (e) => {
   e.stopPropagation();
   const tmp = langA.value; langA.value = langB.value; langB.value = tmp;
   updateFlip();
+  updatePrompts();
 };
 
 function updateFlip(){
@@ -221,6 +283,25 @@ function updateFlip(){
 langA.addEventListener('change', updateFlip);
 langB.addEventListener('change', updateFlip);
 updateFlip();
+
+// Le "Touchez pour parler" s'affiche automatiquement dans la langue réglée pour chaque zone.
+const UI_STRINGS = {
+  fr: { tap: 'Touchez pour parler', listening: 'Écoute…', translating: 'Traduction…' },
+  en: { tap: 'Tap to speak', listening: 'Listening…', translating: 'Translating…' },
+  es: { tap: 'Toca para hablar', listening: 'Escuchando…', translating: 'Traduciendo…' },
+  de: { tap: 'Zum Sprechen tippen', listening: 'Höre zu…', translating: 'Übersetze…' },
+  it: { tap: 'Tocca per parlare', listening: 'Ascolto…', translating: 'Traduzione…' },
+};
+function uiStrings(bcp47){
+  return UI_STRINGS[bcp47.split('-')[0]] || UI_STRINGS.en;
+}
+function updatePrompts(){
+  if(activeZone !== 'A') promptA.textContent = uiStrings(langA.value).tap;
+  if(activeZone !== 'B') promptB.textContent = uiStrings(langB.value).tap;
+}
+langA.addEventListener('change', updatePrompts);
+langB.addEventListener('change', updatePrompts);
+updatePrompts();
 
 function toDeeplCode(bcp47){ return bcp47.split('-')[0].toUpperCase(); }
 
@@ -269,11 +350,6 @@ function speak(text, lang){
 // Chrome charge les voix de façon asynchrone : on force un premier chargement.
 window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
 
-const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-let recognition = null;
-let activeZone = null; // 'A' | 'B' | null
-
 function zoneEls(zone){
   return zone === 'A'
     ? { el: zoneA, other: zoneB, lang: langA, otherLang: langB, prompt: promptA, interim: interimA, last: lastA }
@@ -283,7 +359,7 @@ function zoneEls(zone){
 function stopZone(zone){
   const z = zoneEls(zone);
   z.el.classList.remove('active');
-  z.prompt.textContent = 'Touchez pour parler';
+  z.prompt.textContent = uiStrings(z.lang.value).tap;
   z.interim.textContent = '';
   if(recognition){ recognition.onend = null; recognition.stop(); }
   recognition = null;
@@ -300,8 +376,9 @@ function startZone(zone){
 
   activeZone = zone;
   const z = zoneEls(zone);
+  const strings = uiStrings(z.lang.value);
   z.el.classList.add('active');
-  z.prompt.textContent = 'Écoute…';
+  z.prompt.textContent = strings.listening;
 
   recognition = new SpeechRecognitionCtor();
   recognition.continuous = true;
@@ -315,13 +392,12 @@ function startZone(zone){
       if(res.isFinal){
         const text = res[0].transcript.trim();
         if(text){
-          z.prompt.textContent = 'Traduction…';
+          z.prompt.textContent = uiStrings(z.lang.value).translating;
           const translated = await translate(text, z.otherLang.value);
           z.last.style.display = 'block';
           z.last.innerHTML = translated + '<div class="orig">' + text + '</div>';
-          const destMuted = (zone === 'A') ? mutedB : mutedA; // le mute s'applique à qui REÇOIT la traduction
-          if(!destMuted) speak(translated, z.otherLang.value);
-          if(activeZone === zone) z.prompt.textContent = 'Écoute…';
+          if(!globalMuted) speak(translated, z.otherLang.value);
+          if(activeZone === zone) z.prompt.textContent = uiStrings(z.lang.value).listening;
         }
       } else {
         interim += res[0].transcript;
